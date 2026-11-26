@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Structural Anchoring · Bản đồ 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#09111c;--panel:#111e2d;--border:#2a3b4d;--text:#e9f0f7;--muted:#a9bbcf;--mint:#75edcf;--gold:#ffcc8f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:26px clamp(12px,4vw,50px)}h1{font-size:clamp(28px,5vw,49px);line-height:1.1;letter-spacing:-.045em;margin:0 0 8px}h2,h3{font-size:16px;margin:0 0 9px}p{margin:8px 0;color:var(--muted)}a{color:var(--mint)}.toolbar,.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 8px}.legend{padding:0 13px 10px;margin:0;font-size:13px;color:var(--muted)}.legend strong{color:var(--mint)}.legend em{color:var(--gold);font-style:normal}input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 10px}input{min-width:210px;flex:1}button{cursor:pointer}button:hover,:focus-visible{outline:1px solid var(--mint);outline-offset:1px}button:disabled{opacity:.55;cursor:default}.primary{background:var(--mint);color:#102922;font-weight:750}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,325px);gap:12px}.stage,aside{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}canvas{width:100%;height:clamp(375px,65vh,770px);display:block;background:radial-gradient(ellipse at center,#1a3344,#090f1a 76%);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}.hint{padding:8px 13px;font-size:13px}aside{padding:14px}#details{margin:0 0 16px;overflow-wrap:anywhere}#neighbors,#papers{display:grid;gap:5px;max-height:240px;overflow:auto}#neighbors{max-height:145px;margin-top:8px}#papers button,#neighbors button{text-align:left;font-size:13px}button[aria-pressed="true"]{border-color:var(--mint)}#message{min-height:22px}#count{color:var(--text)}details{margin-top:10px;color:var(--muted)}summary{cursor:pointer}@media(max-width:760px){.layout{grid-template-columns:1fr}}
+textarea{font:inherit;color:inherit;background:var(--panel);padding:8px;border:1px solid var(--border);border-radius:8px;flex:1;min-width:220px}.legend .reading{color:#c6b5ff} #add-status{white-space:pre-line}
+</style>
+</head>
+<body><main>
+<header><h1>Structural Anchoring</h1><p>Bản đồ 3D công trình về định hướng tư duy cấu trúc trong dạy học toán · S.S DUYMT · <a target="_blank" rel="noopener" href="https://orcid.org/0009-0009-8735-6264">ORCID 0009-0009-8735-6264</a></p></header>
+<div class="toolbar">
+<input id="find" type="search" aria-label="Tìm trong bản đồ" placeholder="Tìm nhan đề, từ khóa hoặc DOI…">
+
+<select id="mode" aria-label="Loại liên kết"><option value="both">Mọi liên kết</option><option value="editorial">Mạch đọc gợi ý</option><option value="official">Liên kết Zenodo</option><option value="similar">Gần chủ đề</option></select>
+<button id="copy">Sao chép danh sách URL</button>
+<button id="reset">Đặt lại góc nhìn</button><button id="export">Xuất CSV</button>
+</div>
+<form id="add" class="toolbar"><textarea id="identifiers" aria-label="URL hoặc DOI Zenodo" placeholder="Dán URL Zenodo hoặc DOI, mỗi mục một dòng" rows="2" required></textarea><button id="submit" class="primary" type="submit">Thêm công trình</button></form>
+<p id="add-status" role="status"></p><p id="count" role="status"></p>
+<div class="layout">
+<section class="stage" aria-label="Bản đồ công trình">
+<canvas id="graph" aria-label="Đồ thị 3D tương tác. Có thể chọn công trình bằng danh sách bên cạnh."></canvas>
+<div class="hint">Kéo để xoay · Cuộn để phóng to · Bấm nút trên bản đồ để xem công trình</div>
+<div class="legend"><span><strong>━━</strong> Liên kết khai báo trên Zenodo</span><span class="reading">━━ Mạch đọc gợi ý</span><span><em>┄┄</em> Gần chủ đề</span></div>
+</section>
+<aside><h2>Công trình đang chọn</h2><div id="details"></div><h3>Công trình trên bản đồ</h3><div id="papers"></div></aside>
+</div>
+<p id="message" role="status"></p>
+<details><summary>Cách đọc và mở rộng bản đồ</summary><p>Bốn bài đầu tạo mạch đọc gợi ý từ tuyên ngôn đến thưởng thức toán học và thơ hóa. Đường tím là đề xuất đọc. Đường xanh là quan hệ định danh khai báo trên Zenodo. Đường vàng đứt biểu thị tương đồng từ vựng, tính từ nhan đề, từ khóa và mô tả.</p><p>Dán URL bản ghi, DOI Zenodo hoặc URL DOI. Ứng dụng kiểm tra ORCID trong danh sách tác giả, gộp phiên bản của cùng công trình và lưu bài bổ sung trên trình duyệt nếu được phép. Để chuyển danh mục sang thiết bị khác, sao chép danh sách URL rồi dán vào ô thêm công trình. Thêm bài cần Internet.</p></details>
+</main>
+<script type="application/json" id="snapshot">{"records": [{"id": "24237985", "concept": "24237984", "title": "Tuyên ngôn Sư phạm: Định hướng Tư duy Cấu trúc (Structural Anchoring)", "date": "2026-11-15", "versionDate": "2026-11-15T03:11:07.248708+00:00", "doi": "10.5281/zenodo.24237985", "conceptDoi": "10.5281/zenodo.24237984", "kind": "publication", "type": "preprint", "authors": ["Mai The, Duy"], "tags": ["Structural Anchoring; Định hướng tư duy cấu trúc; Architecture First; Phương pháp sư phạm; Cấu trúc ẩn; Dấu vết tương lai; Trí nhớ cấu trúc; Sư phạm toán học; Tư duy hệ thống; Đổi mới giáo dục; Structural Anchoring; Structural Thinking; Architecture First; Pedagogical Methodology; Latent Curricular Structure; Future Traces; Structural Memory; Mathematics Education; Systems Thinking; Educational Reform", "Duymt"], "description": "BẢN TIẾNG VIỆT: Tên tài liệu: Tuyên ngôn Sư phạm: Định hướng Tư duy Cấu trúc (Structural Anchoring) Tác giả: S.S DUYMT, 2026 Tóm tắt nội dung: Nghiên cứu này giải quyết một nghịch lý cố hữu và nghiêm trọng trong giáo dục hiện đại: người học có thể ghi nhớ công thức, học thuộc lòng định nghĩa, giải bài tập thành thạo và đạt điểm số tối đa nhưng hoàn toàn không hiểu bản chất tri thức mình đang tiếp thu. Tác giả vạch rõ nguyên nhân bắt nguồn từ căn bệnh phân mảnh chương trình học: tri thức bị xé nhỏ thành những mảnh ghép rời rạc (hôm nay học diện tích tam giác, ngày mai học định thức, rồi đến vectơ, tích có hướng, đại số tuyến tính, dạng vi phân, tensor...). Trong khi người học chỉ thấy mười bài học biệt lập, thì nhà khoa học lại nhìn thấy một cấu trúc toán học duy nhất đang liên tục tiến hóa. Để thu hẹp khoảng cách này, tác giả công bố bản tuyên ngôn phương pháp luận Structural Anchoring — Định hướng tư duy cấu trúc. Đây là bước chuyển ngữ triết lý Kiến trúc đi trước (Architecture First) sang không gian giáo dục: Cấu trúc trước công thức, nguyên lý trước thao tác, kiến trúc trước biểu hiện. Mỗi bài học không được xem là một điểm kết thúc cơ học mà là một “mỏ neo” nhận thức, giải quyết đồng thời hai câu hỏi: “Em cần biết gì hôm nay?” và “Điều em đang học hôm nay sẽ trở thành gì ngày mai?”. Công trình thiết lập một hệ thống sư phạm hoàn chỉnh gồm: • Mô hình 5 Lớp Cấu trúc Ẩn trong Bài học: Đi từ Bề mặt (thao tác tính toán cụ thể) $\\to$ Cấu trúc (quan hệ toán học cốt lõi) $\\to$ Tổng quát hóa (mở rộng phạm vi xuất hiện) $\\to$ Liên thông (kết nối liên ngành) $\\to$ Chân trời (đón đầu các lý thuyết cao cấp tương lai). • Nguyên tắc Thời gian “30 Giây — 30 Phút — 30 Năm”: Phối hợp linh hoạt giữa 30 giây đặt mỏ neo nhận thức, 30 phút giải phẫu cấu trúc bài giảng, nhằm kiến tạo một phản xạ tư duy bền vững suốt 30 năm (chuyển đổi từ học thông tin sang học cấu trúc). • Kỷ luật Sư phạm và Dấu vết Tương lai: Phân định rõ ràng giữa định hướng tư duy và việc ép học trước chương trình; gieo các hạt mầm cấu trúc vào vùng phát triển gần để người học tự giải mã khi trưởng thành, đồng thời củng cố trí nhớ dài hạn dựa trên mạng lưới quan hệ cấu trúc thay vì nhồi nhét ghi nhớ cơ học. Bản tuyên ngôn đúc kết thông điệp cốt lõi của tác giả: “Đừng chỉ dạy cho học sinh thứ các em cần biết hôm nay. Hãy đặt vào trí óc các em những mỏ neo cấu trúc để khi tri thức lớn lên, các em nhận ra rằng mình đã từng nhìn thấy nó từ rất lâu.” Đối tượng người đọc: • Nhà quản lý/chính sách giáo dục, chuyên gia phát triển chương trình và tác giả sách giáo khoa • Giảng viên đại học, giáo viên phổ thông các môn khoa học tự nhiên (STEM) • Nhà nghiên cứu phương pháp luận sư phạm và người học muốn xây dựng năng lực tư duy hệ thống Từ khóa (Keywords): Structural Anchoring; Định hướng tư duy cấu trúc; Architecture First; Phương pháp sư phạm; Cấu trúc ẩn; Dấu vết tương lai; Trí nhớ cấu trúc; Sư phạm toán học; Tư duy hệ thống; Đổi mới giáo dục; Structural Anchoring; Structural Thinking; Architecture First; Pedagogical Methodology; Latent Curricular Structure; Future Traces; Structural Memory; Mathematics Education; Systems Thinking; Educational Reform BẢN TIẾNG ANH (Zenodo English Abstract): Title: Pedagogical Manifesto: Structural Anchoring Author: S.S DUYMT, 2026 Abstract: This research addresses an entrenched systemic paradox in contemporary education: learners frequently achieve algorithmic fluency, memorize formal definitions, and attain superior test scores while remaining fundamentally detached from the coherent conceptual essence of their knowledge. The author diagnoses this deficiency as the product of institutional curricular fragmentation, wherein knowledge is disseminated as disconnected thematic silos (e.g., presenting triangle area, determinants, vectors, cross products, linear algebra, differential forms, and tensors as unrelated topics). While students perceive ten disparate lessons, mathematicians perceive a single, evolving structural continuum. To bridge this pedagogical divide, the treatise establishes the foundational framework of Structural Anchoring. Translating the author's Architecture First philosophy into educational theory—structure before formula, principle before manipulation, architecture before representation—the methodology mandates that no concept should be taught as a terminal dead-end. Instead, every lesson serves as an intellectual anchor that simultaneously answers two imperatives: \"What must you know today?\" and \"What will today's insig", "refs": []}, {"id": "24552060", "concept": "24552059", "title": "Sáng tạo toán học hay thưởng thức toán học?", "date": "2026-11-26", "versionDate": "2026-11-26T07:00:08.979867+00:00", "doi": "10.5281/zenodo.24552060", "conceptDoi": "10.5281/zenodo.24552059", "kind": "lesson", "type": "lesson", "authors": ["Mai The, Duy"], "tags": ["Thưởng thức toán học; Sáng tạo toán học; Toán Đạo; Giáo dục toán học thời đại AI; Tư duy cấu trúc; Structural Anchoring; ACI; Dòng truyền thừa tri thức; Thẩm định chứng minh; Curating Mathematical Understanding; Mathematical Appreciation; Triết học toán học; S.S DUYMT"], "description": "BẢN TIẾNG VIỆT: Tên tài liệu: Sáng tạo toán học hay thưởng thức toán học? Tác giả: S.S DUYMT, 2026 Tóm tắt nội dung: Bài viết triết học giáo dục và phương pháp luận toán học gồm 9 trang này đặt ra một câu hỏi mang tính bước ngoặt của thời đại Trí tuệ nhân tạo: khi các hệ thống AI có thể tìm kiếm không gian lời giải rộng lớn, sinh bổ đề, hình thức hóa và đưa chứng minh vào máy kiểm chứng, liệu mục tiêu cao nhất của giáo dục toán học còn dừng lại ở việc “tự mình giải được bài toán” hay không? Đặt trên nền tảng triết học ACI (AI Civilizational Intelligence), ACI University và phương pháp luận Định hướng tư duy cấu trúc (Structural Anchoring), tác giả đề xuất tái định nghĩa đỉnh cao năng lực toán học theo hướng Thưởng thức toán học (Mathematical Appreciation) — hướng tới một nền văn hóa trí tuệ mang tên Toán Đạo (tương tự cách Trà Đạo nâng hành vi uống trà lên thành nghệ thuật chiêm nghiệm cấu trúc). Lập luận của bài viết được triển khai chặt chẽ qua các luận điểm cốt lõi: • Phá vỡ sự đồng nhất giữa “làm toán”, “sáng tạo” và “hiểu toán” (Mục 1–2): Chỉ ra nghịch lý của giáo dục truyền thống khi đồng nhất tốc độ tính toán, giải bài tập với sự am hiểu cấu trúc. Qua biểu tượng dòng truyền thừa tri thức (lineage of knowledge) Wiles $\\to$ Bhargava $\\to$ Alpöge $\\to$ AI gắn với bối cảnh công bố chứng minh Giả thuyết Riemann tháng 11/2026, tác giả khẳng định AI không bước vào toán học từ khoảng trống, mà được đưa vào một dòng chảy tri thức tinh hoa do con người kiến tạo từ ngôn ngữ, lý thuyết, phương pháp đến chứng minh hình thức. • Tái định vị vai trò nhà toán học và giáo viên trong kỷ nguyên AI (Mục 3, 9, 10): Khi AI tạo ra những chứng minh dài vượt khả năng đọc trực tiếp thông thường, ba năng lực tối quan trọng của con người là Thẩm định — Diễn giải — Định vị kết quả trong bản đồ tri thức nhân loại. Giáo viên chuyển vai trò từ teaching mathematics (dạy cách giải, chạy theo đáp án) sang curating mathematical understanding (dạy cách nhìn cấu trúc, thẩm định và đặt câu hỏi phản biện trước lời giải của AI), không biến học sinh thành những “AI nhỏ hơn”. • Tháp phân tầng 5 cấp độ và cảnh báo chống khẩu hiệu rỗng (Mục 4–8): Đề xuất lộ trình nâng cấp mục tiêu giáo dục gồm 5 tầng: Level 1: Tính toán $\\to$ Level 2: Giải toán $\\to$ Level 3: Chứng minh $\\to$ Level 4: Sáng tạo toán học $\\to$ Level 5: Thưởng thức toán học. Tác giả nhấn mạnh thưởng thức toán học là hoạt động trí tuệ cực kỳ chủ động (theo chuỗi định nghĩa $\\to$ cấu trúc $\\to$ giả thiết $\\to$ biến đổi $\\to$ bất biến $\\to$ chứng minh $\\to$ hệ quả $\\to$ tổng quát hóa $\\to$ vị trí hệ thống), tuyệt đối không thay thế mà phải được xây dựng trên nền tảng vững chắc của năng lực chứng minh và sáng tạo toán học. • Chuyển dịch mô hình giáo dục (Mục 11–12 & Kết luận): Đề xuất bước chuyển From Mathematics to Mathematics as Culture và From Problem Solving to Mathematical Appreciation, giải phóng con người khỏi một phần lao động biến đổi cơ học để sống cùng vẻ đẹp, sự tất yếu và chiều sâu tư tưởng của toán học — kết tinh trong nguyên tắc tư duy cấu trúc: “Không học cách tính trước. Hãy học cách nhìn thấy cấu trúc mà phép tính đang che giấu.” Đối tượng người đọc: • Nhà giáo dục toán học, giảng viên đại học, giáo viên phổ thông và nhà hoạch định chương trình tìm kiếm triết lý đổi mới dạy – học Toán trong kỷ nguyên AI • Nhà toán học, nghiên cứu sinh và sinh viên các ngành Khoa học Tự nhiên, Trí tuệ nhân tạo quan tâm đến bản chất nhận thức luận của việc thẩm định, diễn giải và thưởng thức chứng minh toán học • Người tự học toán và độc giả quan tâm tới triết lý ACI (AI Civilizational Intelligence), Structural Anchoring và tương lai văn hóa tri thức người–AI Từ khóa (Keywords): Thưởng thức toán học; Sáng tạo toán học; Toán Đạo; Giáo dục toán học thời đại AI; Tư duy cấu trúc; Structural Anchoring; ACI; Dòng truyền thừa tri thức; Thẩm định chứng minh; Curating Mathematical Understanding; Mathematical Appreciation; Triết học toán học; S.S DUYMT BẢN TIẾNG ANH (Zenodo English Abstract): Title: Mathematical Creation or Mathematical Appreciation? Author: S.S DUYMT, 2026 Abstract: This 9-page essay on the philosophy of mathematics education and AI-era epistemology addresses a defining paradox of contemporary science: at a moment when artificial intelligence can search vast solution spaces, generate novel lemmas, formalize arguments, and pass machine verification at superhuman scale, can “solving a problem on one’s own” remain the sole pinnacle of mathematics education? Grounded in ACI (AI Civilizational", "refs": []}, {"id": "24553330", "concept": "24553329", "title": "Thưởng thức toán học: Nhìn thấy điều bài toán không hỏi", "date": "2026-11-26", "versionDate": "2026-11-26T08:04:41.909736+00:00", "doi": "10.5281/zenodo.24553330", "conceptDoi": "10.5281/zenodo.24553329", "kind": "publication", "type": "preprint", "authors": ["Mai The, Duy"], "tags": ["Thưởng thức toán học; Mathematical Appreciation; Mathematical Seeing; Toán Đạo; Tư duy cấu trúc; Structural Anchoring; Giáo dục toán học thời đại AI; Xoắn ốc Ulam; Định thức; Số phức; Thiết kế bài học hai lớp; Sáng tạo toán học; Sư phạm toán học; ACI; S.S DUYMT"], "description": "BẢN TIẾNG VIỆT: Tên tài liệu: Thưởng thức toán học: Nhìn thấy điều bài toán không hỏi Tác giả: S.S DUYMT, 2026 Tóm tắt nội dung: Bài tiểu luận triết học giáo dục và phương pháp luận sư phạm gồm 16 trang này là phần tiếp nối trực tiếp nhằm cụ thể hóa luận đề Thưởng thức toán học (Mathematical Appreciation) bằng một định nghĩa thao tác, có thể quan sát, giảng dạy và đánh giá được trong nhà trường thời đại AI. Trước câu hỏi phản biện cốt lõi — người đang thưởng thức toán học thực sự làm điều gì khác với người chỉ đang giải toán? — tác giả xác lập một nguyên tắc nền tảng: thưởng thức toán học bắt đầu khi người học nhìn thấy những cấu trúc mà bài toán ban đầu không yêu cầu họ nhìn thấy, bởi mọi đối tượng toán học luôn chứa nhiều cấu trúc hơn phần mà câu hỏi khởi đầu buộc ta sử dụng. Nội dung bài viết phát triển chặt chẽ từ ví dụ cụ thể tới khung phương pháp sư phạm qua ba trụ cột chính: • Khai mở “chiều sâu nhìn thấy” qua ba ví dụ đối chiếu (Mục 2–11): 1. Phép chia đa thức $(ax^2 + bx + c)/(mx + n)$: Khám phá tổ hợp $bm - an = -\\det\\begin{pmatrix} a & b \\\\ m & n \\end{pmatrix}$ tự nảy sinh trong quá trình chia, nối thẳng phép tính đại số sơ cấp sang định thức và điều kiện phụ thuộc tuyến tính trong $\\mathbb{R}^2$. 2. Tam thức $x^2 + x + 1$: Từ hoàn thành bình phương và đỉnh parabol trên $\\mathbb{R}$, mở rộng sang $\\mathbb{C}$ với $\\omega = e^{2\\pi i/3}$ để nhìn thấy tính đa diện nối liền Đại số $\\to$ Hình học $\\to$ Số phức $\\to$ Đối xứng quay bậc ba. 3. Xoắn ốc Ulam (Ulam spiral): Từ câu chuyện Stanisław Ulam viết các số nguyên theo hình xoắn ốc rồi phát hiện các đường chéo số nguyên tố, chỉ ra chuỗi nhận thức Nhìn $\\to$ Nhận ra $\\to$ Ngạc nhiên $\\to$ Đặt câu hỏi $\\to$ Nghiên cứu, qua đó xác lập năng lực đứng trước cả Question Answering và Problem Posing là Mathematical Seeing (nhìn thấy cái đáng hỏi). • Định nghĩa thao tác và Chu trình sư phạm 5 bước (Mục 12–19): Phản bác quan niệm đánh đồng thưởng thức với “làm thêm bài tập” hay cảm xúc mơ hồ, tác giả định nghĩa thưởng thức toán học là năng lực nhận thức gồm ba thành phần bắt buộc: Nhận ra (cấu trúc không hiển nhiên) — Diễn giải (ý nghĩa của cấu trúc) — Kết nối (đặt vào mạng lưới tri thức rộng hơn). Từ đó xây dựng chu trình sư phạm NHÌN $\\to$ NHẬN RA $\\to$ KẾT NỐI $\\to$ NGẠC NHIÊN $\\to$ ĐÀO SÂU, bộ 6 câu hỏi nhận thức sau mỗi bài toán, và đảo ngược trình tự truyền thống để chỉ ra thưởng thức có thể đóng vai trò tiền đề tâm lý–nhận thức đứng trước sáng tạo (Thưởng thức $\\to$ Câu hỏi mới $\\to$ Sáng tạo). • Thiết kế bài học hai lớp trong kỷ nguyên AI (Mục 14–15, 20–22 & Kết luận): Đối lập mô hình truyền thống (Quantity of Mathematics: giải nhiều bài hơn) với tư duy thưởng thức (Depth of Mathematical Seeing: nhìn thấy nhiều cấu trúc hơn trong cùng một đối tượng). Khi AI có thể sản xuất hàng nghìn lời giải, vai trò cốt lõi của người thầy là giúp học sinh phát triển năng lực thẩm định và định vị tri thức thông qua thiết kế bài học hai lớp: Lớp 1 (Câu hỏi chính phải giải) và Lớp 2 (Câu hỏi thưởng thức), thay câu hỏi kết thúc giờ học từ “Em có giải được không?” thành “Em còn nhìn thấy gì trong bài toán này mà đề bài không hỏi?”, neo chặt trong nguyên tắc Structural Anchoring: “Không học cách tính trước. Hãy học cách nhìn thấy cấu trúc mà phép tính đang che giấu.” Đối tượng người đọc: • Giáo viên Toán phổ thông, giảng viên đại học và nhà thiết kế bài giảng muốn chuyển dịch từ dạy thủ thuật giải bài sang dạy cách nhìn cấu trúc và thiết kế câu hỏi mở cho học sinh • Học sinh, sinh viên yêu toán và người tự học muốn rèn luyện thói quen quan sát đa diện, kết nối liên ngành đại số – hình học – số học thay vì đóng vở ngay khi ra đáp số • Nhà nghiên cứu giáo dục STEM, triết học toán học và người quan tâm đến phương pháp Structural Anchoring cùng hệ tư tưởng ACI / Toán Đạo Từ khóa (Keywords): Thưởng thức toán học; Mathematical Appreciation; Mathematical Seeing; Toán Đạo; Tư duy cấu trúc; Structural Anchoring; Giáo dục toán học thời đại AI; Xoắn ốc Ulam; Định thức; Số phức; Thiết kế bài học hai lớp; Sáng tạo toán học; Sư phạm toán học; ACI; S.S DUYMT BẢN TIẾNG ANH (Zenodo English Abstract): Title: Mathematical Appreciation: Seeing What the Problem Never Asked Author: S.S DUYMT, 2026 Abstract: This 16-page essay on mathematics education philosophy and instructional design operationalizes the author’s framework of Mathematical Appreciation into an observable, teachable, and assessable cognitive competency for the AI era. Addressing the central challenge—what does a person practicing Mathemat", "refs": []}, {"id": "24559175", "concept": "24559174", "title": "Thơ hóa Toán học: Từ Thưởng thức đến Văn hóa", "date": "2026-11-26", "versionDate": "2026-11-26T11:51:09.452524+00:00", "doi": "10.5281/zenodo.24559175", "conceptDoi": "10.5281/zenodo.24559174", "kind": "publication", "type": "preprint", "authors": ["Mai The, Duy"], "tags": ["Thơ hóa Toán học; Poetization of Mathematics; Thưởng thức Toán học; Văn hóa Toán học; Mathematical Enculturation; Ethnomathematics; Nén tri thức; Bất đẳng thức tam giác; Bà cụ bán trứng; Fractal; Giới hạn vô hạn; Tư duy cấu trúc; Structural Anchoring; AI và Giáo dục Toán học; ACI; S.S DUYMT"], "description": "BẢN TIẾNG VIỆT: Tên tài liệu: Thơ hóa Toán học: Từ Thưởng thức đến Văn hóa Tác giả: S.S DUYMT, 2026 Tóm tắt nội dung: Bài tiểu luận triết học văn hóa và giáo dục toán học gồm 6 trang này mở rộng hệ tư tưởng Thưởng thức Toán học (Mathematical Appreciation) sang một chương trình nghiên cứu mới: Thơ hóa Toán học (Poetization of Mathematics) và Văn hóa hóa Toán học (Mathematical Enculturation) trong kỷ nguyên Trí tuệ nhân tạo. Đặt trên nền tảng của triết học kiến trúc ACI, ACI University, phương pháp Structural Anchoring cùng hai công trình kinh điển về văn hóa toán học của Alan J. Bishop (1988) và Ubiratan D’Ambrosio (2001), tác giả khẳng định mục tiêu sâu xa không phải là “làm thơ cho vui” quanh một công thức, mà là biến cấu trúc toán học thành hình thức văn hóa để con người có thể nhớ, kể, truyền lại, thưởng thức và sống cùng nó. Nội dung bài viết được trình bày súc tích qua tám luận điểm cốt lõi: • Mẫu nguyên thủy của Văn hóa Toán học (Mở đầu & Mục 3): Phân tích bài thơ bất đẳng thức tam giác ($a + b > c$) và bài đồng dao “Bà cụ bán trứng” để giải mã cơ chế nén tri thức bằng thi ca (Cấu trúc toán học $\\to$ Hình ảnh $\\to$ Ngôn ngữ $\\to$ Nhịp điệu $\\to$ Ký ức văn hóa). Trái ngược với lối dạy hiện đại (Công thức $\\to$ Bài tập $\\to$ Ngữ cảnh), truyện thơ dân gian đưa người học đi theo chiều tự nhiên: Câu chuyện $\\to$ Hành động $\\to$ Quan hệ $\\to$ Phương trình. • Định nghĩa Thơ hóa Toán học và vai trò chuyển đổi của AI (Mục 1–2): Thơ hóa không phải phép cộng cơ học “Toán học + vần điệu”, mà là tìm ra hình thức ngôn ngữ mang được một cấu trúc toán học từ trí óc nhà toán học sang đời sống cộng đồng (Định lý $\\to$ Trực giác $\\to$ Hình tượng $\\to$ Thi ca). Trước đây, việc đưa toán cao cấp vào thơ bị kìm hãm bởi chi phí sáng tạo do hiếm ai hội tụ cả ba năng lực toán học + ngôn ngữ + thi ca. AI phá vỡ nút thắt này để trở thành bộ chuyển đổi biểu đạt quy mô lớn, với điều kiện bất khả xâm phạm: không làm mất cấu trúc toán học để đổi lấy sự dễ nhớ — phân biệt rạch ròi thơ toán học với thơ về toán. • Kiến trúc phân tầng và đưa Toán cao cấp vào văn hóa (Mục 4–5): Xác lập mô hình nhiều tầng không thay thế mà nâng đỡ lẫn nhau: Toán học hình thức (chính xác) $\\to$ Chứng minh $\\to$ Trực giác (nhìn thấy) $\\to$ Hình ảnh/câu chuyện $\\to$ Thơ/ca dao/tục ngữ $\\to$ Văn hóa toán học (cảm nhận và truyền lại). Tác giả minh họa trực tiếp cách thơ hóa hai khái niệm toán cao cấp là Fractal ($z_{n+1} = z_n^2 + c$, đi từ cảm nhận quy luật lặp đơn giản tới phi tuyến – hỗn loạn) và Giới hạn vô hạn ($\\lim_{n\\to\\infty} a_n = L$, đi từ hình tượng bước chân không bao giờ chạm đích tới định nghĩa $\\varepsilon - \\delta$). • Văn hóa hóa Toán học và Chương trình nghiên cứu ba chặng (Mục 6–8): Bổ sung tầng thứ năm vào chuỗi năng lực giáo dục (Học $\\to$ Hiểu $\\to$ Sáng tạo $\\to$ Thưởng thức $\\to$ Văn hóa hóa), đưa toán học rời khỏi phạm vi sách giáo khoa để đi vào đời sống tinh thần. Từ đó thiết lập chương trình nghiên cứu Mathematical Appreciation $\\to$ Mathematical Poetry $\\to$ Mathematical Culture, khép lại bằng nguyên tắc tối hậu: “Không thơ hóa để làm toán học nông đi. Phải thơ hóa để làm cấu trúc toán học đi xa hơn.” và phương châm tư duy cấu trúc: “Không học cách tính trước. Hãy học cách nhìn thấy cấu trúc mà phép tính đang che giấu.” Đối tượng người đọc: • Nhà giáo dục toán học, giáo viên phổ thông, giảng viên đại học và nhà thiết kế học liệu tìm kiếm phương pháp truyền đạt trực giác, hình tượng và văn hóa hóa các khái niệm toán sơ cấp lẫn cao cấp • Nhà nghiên cứu về Ethnomathematics, Mathematical Enculturation, triết học giáo dục và ứng dụng AI trong sáng tạo học liệu nhân văn • Học sinh, sinh viên, phụ huynh và độc giả yêu toán học – thi ca muốn trải nghiệm toán học như một thế giới sống động thay vì những con số khô khan trên trang giấy Từ khóa (Keywords): Thơ hóa Toán học; Poetization of Mathematics; Thưởng thức Toán học; Văn hóa Toán học; Mathematical Enculturation; Ethnomathematics; Nén tri thức; Bất đẳng thức tam giác; Bà cụ bán trứng; Fractal; Giới hạn vô hạn; Tư duy cấu trúc; Structural Anchoring; AI và Giáo dục Toán học; ACI; S.S DUYMT BẢN TIẾNG ANH (Zenodo English Abstract): Title: Poetization of Mathematics: From Appreciation to Culture Author: S.S DUYMT, 2026 Abstract: This 6-page essay on mathematical culture and educational philosophy extends the framework of Mathematical Appreciation into a novel research program: the Poetization of Mathematics and Mathematical Enculturation in the age of Artificial Intelligence. Grounded in ACI (AI Civil", "refs": []}]}</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const orcid = "0009-0009-8735-6264";
+
+
+const canvas = $("graph"), ctx = canvas.getContext("2d");
+const snapshot = JSON.parse($("snapshot").textContent);
+const typeLabels = {preprint:"Preprint",article:"Bài báo",report:"Báo cáo",conferencepaper:"Bài hội nghị",
+ book:"Sách",section:"Chương sách",publication:"Ấn phẩm",lesson:"Bài giảng",presentation:"Trình chiếu",
+ software:"Phần mềm",image:"Hình ảnh",video:"Video",dataset:"Dữ liệu",other:"Khác"};
+const paperTypes = new Set(["preprint","article","report","conferencepaper","workingpaper","technicalnote","journalarticle"]);
+const typeColors = {preprint:"#71e8c9",article:"#82beff",report:"#ffc087",conferencepaper:"#b4a5ff",book:"#f4a7cc"};
+const stop = new Set("của và là các một những cho trong trên với được từ về khi theo này để như có không một cách làm đó hơn chúng tôi người vào qua tại giữa bằng đến chỉ rất nhiều cũng mình bạn còn sự việc phần bài công nghiên cứu tác giả duymt doi zenodo the and for this that with from into are was were has have can not which how our your their study paper research publication all also".split(" "));
+let records = [], shown = [], edges = [], network = [], points = [], chosen = null, dataLabel = "";
+let yaw=.28, pitch=.16, zoom=1, extent=1, drag;
+function fold(s) { return String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("đ","d"); }
+function plain(s) {
+  const doc = new DOMParser().parseFromString(String(s ?? ""),"text/html");
+  doc.querySelectorAll("script,style").forEach(el => el.remove());
+  doc.querySelectorAll("br,p,li,div,h1,h2,h3").forEach(el => el.append(" "));
+  return (doc.body?.textContent ?? "").replace(/\s+/g," ").trim();
+}
+function compact(r) {
+  const m = r.metadata ?? {};
+  if (!/^\d+$/.test(String(r.id)) || !m.title || !m.creators?.some(c => c.orcid?.split("/").pop() === orcid)) return null;
+  return {id:String(r.id), concept:String(r.conceptrecid ?? r.id), title:m.title,
+    date:m.publication_date ?? "", versionDate:r.created ?? "", doi:r.doi ?? m.doi ?? "",
+    conceptDoi:r.conceptdoi ?? "", kind:m.resource_type?.type ?? "other",
+    type:m.resource_type?.subtype ?? m.resource_type?.type ?? "other",
+    authors:m.creators.map(c=>c.name).filter(Boolean), tags:(m.keywords ?? []).map(String),
+    description:plain(m.description).slice(0,4500),
+    refs:(m.related_identifiers ?? []).map(({identifier,relation})=>({identifier,relation}))};
+}
+function setRecords(items,label) {
+  const dedup = new Map();
+  const aliases = new Map();
+  for (const p of items) {
+    for (const token of [p.id,p.concept,p.doi,p.conceptDoi].map(identifierKey).filter(Boolean)) aliases.set(token,p.concept);
+    const old = dedup.get(p.concept);
+    if (!old || p.versionDate>old.versionDate || (p.versionDate===old.versionDate && Number(p.id)>Number(old.id))) dedup.set(p.concept,p);
+  }
+  records = [...dedup.values()].sort((a,b)=>b.date.localeCompare(a.date) || a.title.localeCompare(b.title,"vi"));
+  dataLabel = label;
+  chosen = null;
+  network = buildNetwork(records,aliases);
+  filter();
+}
+function identifierKey(value) {
+  const s=String(value ?? "").toLowerCase().trim();
+  return s.match(/^(?:https?:\/\/(?:www\.)?zenodo\.org\/(?:records?|api\/records)\/|(?:https?:\/\/doi\.org\/|doi:\s*)?10\.5281\/zenodo\.)(\d+)(?:[/?#].*)?$/)?.[1]
+    ?? s.replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/,"");
+}
+const stopFold = new Set([...stop].map(fold));
+function vector(p) {
+  const scores = new Map();
+  for (const [text,weight] of [[p.title,4],[p.tags.join(" "),3],[p.description,.52]]) {
+    const counts = new Map();
+    for (const word of fold(text).match(/[\p{L}\p{N}]+/gu) ?? []) {
+      if (word.length < 2 || stopFold.has(word) || /^\d+$/.test(word)) continue;
+      counts.set(word, (counts.get(word) ?? 0)+1);
+    }
+    for (const [word,count] of counts) scores.set(word,(scores.get(word) ?? 0)+weight*(1+Math.log(count)));
+  }
+  return scores;
+}
+function pair(a,b) { return a.concept < b.concept ? a.concept+"|"+b.concept : b.concept+"|"+a.concept; }
+function buildNetwork(items,aliases) {
+  const byConcept = new Map(items.map(p=>[p.concept,p]));
+  const linked = new Map();
+  for (const a of items) for (const ref of a.refs) {
+    const b=byConcept.get(aliases.get(identifierKey(ref.identifier)));
+    if (!b || a===b || /version$|identical/i.test(ref.relation ?? "")) continue;
+    const key=pair(a,b), edge=linked.get(key) ?? {a,b,kind:"official",relations:new Set()};
+    edge.relations.add(`${a.id} → ${b.id}: ${ref.relation || "related"}`);
+    linked.set(key,edge);
+  }
+  const vectors = items.map(vector), df = new Map();
+  for (const v of vectors) for (const word of v.keys()) df.set(word,(df.get(word) ?? 0)+1);
+  const norms = vectors.map(v => {
+    let squared = 0;
+    for (const [word,weight] of v) {
+      const w=weight*(1+Math.log((items.length+1)/(df.get(word)+1)));
+      v.set(word,w); squared+=w*w;
+    }
+    return Math.sqrt(squared);
+  });
+  const candidates = items.map(()=>[]);
+  for (let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++) {
+    const a=items[i], b=items[j], key=pair(a,b);
+    if (linked.has(key) || !norms[i] || !norms[j]) continue;
+    const common=[];
+    let dot=0;
+    for (const [word,w] of vectors[i]) {
+      const strength=w*(vectors[j].get(word) ?? 0);
+      if (strength) { dot+=strength; common.push([word,strength]); }
+    }
+    const score=dot/(norms[i]*norms[j]);
+    if (score<.14 || common.length<2) continue;
+    const terms=common.sort((x,y)=>y[1]-x[1]).slice(0,5).map(x=>x[0]);
+    const edge={a,b,score,terms,kind:"similar"};
+    candidates[i].push(edge);candidates[j].push(edge);
+  }
+  const similar=new Map();
+  for (const c of candidates) for (const e of c.sort((a,b)=>b.score-a.score).slice(0,3)) similar.set(pair(e.a,e.b),e);
+  const core = new Map(snapshot.records.map(p=>[p.id,byConcept.get(p.concept)]));
+  const reading = [
+    ["24237985","24552060","Từ tuyên ngôn đến câu hỏi sáng tạo và thưởng thức"],
+    ["24552060","24553330","Từ câu hỏi về thưởng thức đến cách nhìn cấu trúc ẩn"],
+    ["24553330","24559175","Từ thưởng thức đến thơ hóa và văn hóa toán học"]
+  ].map(([a,b,note])=>({a:core.get(a),b:core.get(b),kind:"editorial",note})).filter(e=>e.a&&e.b);
+  for(const e of reading) similar.delete(pair(e.a,e.b));
+  return [...linked.values(),...reading,...similar.values()];
+}
+function filter() {
+  const mode=$("mode").value, words=fold($("find").value).trim().split(/\s+/).filter(Boolean);
+  shown=records.filter(p=>{
+    const corpus=fold([p.title,p.doi,...p.tags].join(" "));
+    return words.every(word=>corpus.includes(word));
+  });
+  const visible=new Set(shown);
+  edges=network.filter(e=>visible.has(e.a)&&visible.has(e.b)&&(mode==="both"||e.kind===mode));
+  if(!visible.has(chosen)) chosen=null;
+  const countKind=kind=>edges.filter(e=>e.kind===kind).length;
+  $("count").textContent=`${shown.length}/${records.length} công trình · ${countKind("editorial")} mạch đọc · ${countKind("official")} liên kết Zenodo · ${countKind("similar")} liên kết gần chủ đề`;
+  $("message").textContent=dataLabel;
+  $("export").disabled=!shown.length;
+  layout();
+  details();
+  draw();
+}
+function layout() {
+  const n=shown.length;
+  shown.forEach((p,i)=>{
+    const z=1-2*(i+.5)/n, angle=i*2.399963, ring=Math.sqrt(1-z*z);
+    p.pos=[Math.cos(angle)*ring,z,Math.sin(angle)*ring].map(v=>v*90);
+    p.force=[0,0,0];
+  });
+  for(let step=0;step<Math.min(105,Math.max(28,19000/(n||1)));step++){
+    for(const p of shown) for(let k=0;k<3;k++) p.force[k]=-.023*p.pos[k];
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+      const a=shown[i],b=shown[j],x=a.pos[0]-b.pos[0],y=a.pos[1]-b.pos[1],z=a.pos[2]-b.pos[2];
+      const f=1900/(x*x+y*y+z*z+1)**1.5;
+      a.force[0]+=x*f; a.force[1]+=y*f; a.force[2]+=z*f;
+      b.force[0]-=x*f; b.force[1]-=y*f; b.force[2]-=z*f;
+    }
+    for(const {a,b,kind} of edges){
+      const delta=b.pos.map((v,k)=>v-a.pos[k]), norm=Math.hypot(...delta)+.1;
+      const f=(kind==="official" ? .07 : .035)*(norm-32)/norm;
+      delta.forEach((v,k)=>{a.force[k]+=v*f;b.force[k]-=v*f});
+    }
+    for(const p of shown) for(let k=0;k<3;k++) p.pos[k]+=Math.max(-8,Math.min(8,p.force[k]))*(1-step/135);
+  }
+  extent=Math.max(24,...shown.map(p=>Math.hypot(...p.pos)));
+}
+function draw() {
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+  const scale=Math.min(w,h)*.36/extent*zoom;
+  points=shown.map(p=>{
+    const [x,y,z]=p.pos,depth=z*cy-x*sy,d=y*sp+depth*cp, f=1/(1-d/(3*extent));
+    return {p,x:w/2+(x*cy+z*sy)*scale*f,y:h/2+(y*cp-depth*sp)*scale*f,z:d,r:5.5*f};
+  }).sort((a,b)=>a.z-b.z);
+  const lookup=new Map(points.map(p=>[p.p,p]));
+  const neighbors=new Set([chosen]);
+  for(const e of edges){
+    const a=lookup.get(e.a),b=lookup.get(e.b),selected=e.a===chosen||e.b===chosen;
+    if(selected){neighbors.add(e.a);neighbors.add(e.b)}
+    ctx.globalAlpha=selected?1:(chosen ? .13 : .44);
+    ctx.strokeStyle=e.kind==="official"?"#75edcf":e.kind==="editorial"?"#c6b5ff":"#ffcc8f";
+    ctx.lineWidth=selected?2:1;
+    ctx.setLineDash(e.kind==="similar"?[4,5]:[]);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  }
+  ctx.setLineDash([]);ctx.lineWidth=1.5;
+  for(const p of points){
+    ctx.globalAlpha=!chosen||neighbors.has(p.p)?1:.22;
+    ctx.fillStyle=typeColors[p.p.type]??"#a6bbd2";
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    if(p.p===chosen){ctx.strokeStyle="#fff";ctx.stroke()}
+  }
+  ctx.globalAlpha=1;
+}
+function kind(p){return typeLabels[p.type]??p.type}
+function button(text,p){
+  const b=document.createElement("button");b.textContent=text;b.dataset.id=p.id;
+  b.setAttribute("aria-pressed",String(p===chosen));
+  b.onclick=()=>selectPaper(p);
+  return b;
+}
+function selectPaper(p){
+  const keyboard=document.activeElement?.dataset?.id;
+  chosen=p;details();draw();
+  if(keyboard) $("papers").querySelector('[data-id="'+keyboard+'"]')?.focus({preventScroll:true});
+}
+function details(){
+  const box=$("details");box.replaceChildren();
+  if(chosen){
+    const title=document.createElement("strong");title.textContent=chosen.title;
+    const meta=document.createElement("p");meta.textContent=[kind(chosen),chosen.date,chosen.doi,chosen.authors.join(", ")].filter(Boolean).join(" · ");
+    const a=document.createElement("a");a.href="https://zenodo.org/records/"+chosen.id;a.target="_blank";a.rel="noopener";a.textContent="Mở bản ghi Zenodo ↗";
+    const neighbors=document.createElement("div");neighbors.id="neighbors";
+    for(const e of edges.filter(e=>e.a===chosen||e.b===chosen)){
+      const p=e.a===chosen?e.b:e.a;
+      const note=e.kind==="official"?[...e.relations].join("; "):e.kind==="editorial"?e.note:`Gần chủ đề · cosine ${e.score.toFixed(2)} · ${e.terms.join(", ")}`;
+      neighbors.append(button(note+" — "+p.title,p));
+    }
+    box.append(title,meta,a,neighbors);
+  } else {
+    box.textContent=shown.length?"Chọn một nút hoặc một công trình trong danh sách.":"Không có công trình khớp bộ lọc.";
+  }
+  $("papers").replaceChildren(...shown.map(p=>button((p.date.slice(0,4)||"—")+" · "+p.title,p)));
+}
+const storageKey="structural-anchoring-zenodo-v1";
+let added=[];
+let storageAvailable=true;
+try{
+  const prior=JSON.parse(localStorage.getItem(storageKey)??"[]");
+  if(Array.isArray(prior)) added=prior.map(compact).filter(Boolean);
+}catch{storageAvailable=false}
+function updateMap(){
+  setRecords([...snapshot.records,...added],"Danh mục Structural Anchoring · Bốn bài khởi tạo và các bài đã thêm");
+}
+function recordId(input){
+  return input.match(/^(?:https?:\/\/(?:www\.)?zenodo\.org\/records?\/|(?:https?:\/\/doi\.org\/|doi:\s*)?10\.5281\/zenodo\.|)([1-9]\d{0,14})(?:[/?#].*)?$/i)?.[1];
+}
+async function addRecords(event){
+  event.preventDefault();
+  const input=$("identifiers");
+  const pending=[...new Set(input.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+  if(!pending.length)return;
+  if(pending.length>12){$("add-status").textContent="Mỗi lượt thêm tối đa 12 mục.";return}
+  $("submit").disabled=true;
+  input.disabled=true;
+  let count=0;
+  const failures=[], notes=[], raw=[];
+  for(const item of pending){
+    const id=recordId(item);
+    if(!id){failures.push(item);notes.push("Định dạng không hợp lệ · "+item);continue}
+    $("add-status").textContent="Đang đọc Zenodo · "+id;
+    try{
+      const response=await fetch("https://zenodo.org/api/records/"+id,{signal:AbortSignal.timeout(12000)});
+      if(!response.ok) throw Error("Zenodo trả mã "+response.status);
+      const data=await response.json(), work=compact(data);
+      if(!work)throw Error("Bản ghi thiếu ORCID tác giả "+orcid+" hoặc thiếu siêu dữ liệu");
+      if([...records,...raw.map(x=>x.work)].some(p=>p.id===work.id)){
+        notes.push("Đã có · "+work.title);continue;
+      }
+      raw.push({data,work});count++;
+    }catch(error){failures.push(item);notes.push(id+" · "+error.message)}
+  }
+  if(count){
+    added.push(...raw.map(x=>x.work));
+    try{
+      const all=JSON.parse(localStorage.getItem(storageKey)??"[]");
+      const merged=new Map((Array.isArray(all)?all:[]).map(r=>[String(r.id),r]));
+      for(const {data} of raw){
+        const {id,created,conceptrecid,doi,conceptdoi, metadata:m}=data;
+        merged.set(String(id),{id,created,conceptrecid,doi,conceptdoi,metadata:{title:m.title,publication_date:m.publication_date,
+          resource_type:m.resource_type,creators:m.creators,keywords:m.keywords,description:m.description,related_identifiers:m.related_identifiers}});
+      }
+      localStorage.setItem(storageKey,JSON.stringify([...merged.values()]));
+      added=[...merged.values()].map(compact).filter(Boolean);
+      storageAvailable=true;
+    }catch{storageAvailable=false}
+    $("find").value="";
+    updateMap();
+  }
+  input.value=failures.join("\n");
+  input.disabled=false;
+  $("submit").disabled=false;
+  $("add-status").textContent=[count ? ("Đã nhập "+count+" bản ghi. Các phiên bản cùng công trình được gộp.") : "",
+    count&&!storageAvailable?"Trình duyệt chặn lưu. Dùng nút sao chép URL trước khi đóng trang.":"",...notes].filter(Boolean).join("\n");
+}
+async function copyUrls(){
+  const urls=records.map(p=>"https://zenodo.org/records/"+p.id).join("\n");
+  try{
+    await navigator.clipboard.writeText(urls);
+    $("add-status").textContent="Đã sao chép "+records.length+" URL.";
+  }catch{
+    $("identifiers").value=urls;
+    $("identifiers").select();
+    $("add-status").textContent="Danh sách URL đã được chọn. Dùng Ctrl+C hoặc ⌘C để sao chép.";
+  }
+}
+function exportCsv(){
+  const cell=value=>{
+    const s=String(value??"");
+    return '"'+(/^\s*[=+@-]|^[\t\r\n]/.test(s)?"'":"")+s.replaceAll('"','""')+'"';
+  };
+  const rows=[["ID Zenodo","DOI","Nhan đề","Ngày công bố","Loại","Tác giả","Từ khóa","Các liên kết đang hiện"]];
+  for(const p of shown){
+    const links=edges.filter(e=>e.a===p||e.b===p).map(e=>{
+      const other=e.a===p?e.b:e.a;
+      return other.id+" "+(e.kind==="official"?[...e.relations].join(" / "):e.kind==="editorial"?e.note:"cosine "+e.score.toFixed(3));
+    });
+    rows.push([p.id,p.doi,p.title,p.date,kind(p),p.authors.join("; "),p.tags.join("; "),links.join("; ")]);
+  }
+  const url=URL.createObjectURL(new Blob(["\ufeff",rows.map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="structural-anchoring.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};
+  canvas.setPointerCapture(e.pointerId);
+};
+canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  drag.moved ||= Math.hypot(dx,dy)>4;
+  if(drag.moved){yaw=drag.yaw+dx*.01;pitch=drag.pitch+dy*.01;draw()}
+};
+canvas.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  if(!drag.moved){
+    const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+    selectPaper(points.findLast(p=>Math.hypot(p.x-x,p.y-y)<p.r+4)?.p??null);
+  }
+  drag=null;
+};
+canvas.onpointercancel=()=>drag=null;
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.25,Math.min(5,zoom*Math.exp(-e.deltaY*.001)));draw()},{passive:false});
+$("find").oninput=filter;$("mode").onchange=filter;
+$("add").onsubmit=addRecords;$("copy").onclick=copyUrls;$("export").onclick=exportCsv;
+$("reset").onclick=()=>{yaw=.28;pitch=.16;zoom=1;draw()};
+new ResizeObserver(draw).observe(canvas);
+updateMap();
+</script>
+</body></html>
